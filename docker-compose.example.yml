@@ -1,0 +1,40 @@
+services:
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wpuser
+      MYSQL_PASSWORD: CHANGE_ME_DB_PASSWORD
+      MYSQL_ROOT_PASSWORD: CHANGE_ME_ROOT_PASSWORD
+    volumes:
+      - wp_db_vol:/var/lib/mysql
+
+  wordpress:
+    image: wordpress:latest
+    restart: unless-stopped
+    depends_on:
+      - db
+    ports:
+      - "8085:80"
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: wpuser
+      WORDPRESS_DB_PASSWORD: CHANGE_ME_DB_PASSWORD
+      WORDPRESS_DB_NAME: wordpress
+    volumes:
+      - wp_content_vol:/var/www/html/wp-content
+
+  dokanyar-bot:
+    build:
+      context: ./bot
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./bot/.env
+    volumes:
+      - ./bot/data:/app/data
+
+volumes:
+  wp_db_vol:
+  wp_content_vol:

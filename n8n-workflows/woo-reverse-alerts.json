@@ -1,0 +1,90 @@
+{
+  "name": "WooCommerce Reverse Alerts (Low Stock + New Order) to Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "woo-stock-alert",
+        "options": {}
+      },
+      "id": "wh-stock",
+      "name": "Webhook: Product Updated",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 220]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "or",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.body.stock_status }}",
+              "rightValue": "outofstock",
+              "operator": { "type": "string", "operation": "equals" }
+            },
+            {
+              "leftValue": "={{ Number($json.body.stock_quantity ?? 999) }}",
+              "rightValue": 3,
+              "operator": { "type": "number", "operation": "lte" }
+            }
+          ]
+        }
+      },
+      "id": "if-low-stock",
+      "name": "IF Low or Out of Stock",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [470, 220]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.ADMIN_TELEGRAM_CHAT_ID }}",
+        "text": "={{ ($json.body.stock_status === 'outofstock' ? '🚨 *اتمام موجودی در سایت!*' : '⚠️ *هشدار موجودی کم (خطر کلیک الکی در ترب!)*') + '\\n\\n📦 *محصول:* ' + $json.body.name + '\\n🔢 *موجودی فعلی:* ' + ($json.body.stock_quantity ?? 0) + ' عدد\\n🔗 ' + ($json.body.permalink || '') }}",
+        "additionalFields": { "parse_mode": "Markdown" }
+      },
+      "id": "tg-stock-alert",
+      "name": "Telegram: Stock Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [740, 200]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "woo-new-order",
+        "options": {}
+      },
+      "id": "wh-order",
+      "name": "Webhook: New Order Created",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 460]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.ADMIN_TELEGRAM_CHAT_ID }}",
+        "text": "={{ '🎉 *سفارش جدید ثبت شد!*' + '\\n\\n🆔 شماره سفارش: #' + $json.body.id + '\\n👤 مشتری: ' + ($json.body.billing?.first_name || '') + ' ' + ($json.body.billing?.last_name || '') + '\\n📞 تماس: ' + ($json.body.billing?.phone || '-') + '\\n💰 مبلغ کل: ' + Number($json.body.total || 0).toLocaleString() + ' ' + ($json.body.currency || 'IRT') + '\\n📍 شهر: ' + ($json.body.billing?.city || '-') }}",
+        "additionalFields": { "parse_mode": "Markdown" }
+      },
+      "id": "tg-order-alert",
+      "name": "Telegram: New Order Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [520, 460]
+    }
+  ],
+  "connections": {
+    "Webhook: Product Updated": {
+      "main": [[{ "node": "IF Low or Out of Stock", "type": "main", "index": 0 }]]
+    },
+    "IF Low or Out of Stock": {
+      "main": [[{ "node": "Telegram: Stock Alert", "type": "main", "index": 0 }], []]
+    },
+    "Webhook: New Order Created": {
+      "main": [[{ "node": "Telegram: New Order Alert", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}
