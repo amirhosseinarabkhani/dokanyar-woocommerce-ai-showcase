@@ -15,7 +15,9 @@ flowchart LR
     U["Store Owner (Telegram)"] -->|"Photo Album / Voice / Text / Supplier Price List"| B["DokanYar Bot (Python Asyncio)"]
     B -->|"Text & SEO JSON"| Q["Inferway API (Qwen4-35B)"]
     B -->|"Voice / Image OCR / Fallback"| G["Google Gemini API"]
-    B -->|"Multi-Store State & Drafts"| DB[("SQLite (schema.sql)")]
+    B -->|"Multi-Store State & OAuth Tokens"| DB[("SQLite WAL (schema.sql)")]
+    U -->|"1-Click WooCommerce OAuth"| O["FastAPI OAuth API (api.dokanyarman.ir)"]
+    O -->|"Encrypted Callback & Store Keys"| DB
     B -->|"WebP Media + REST & Batch API"| WC["WooCommerce Store"]
     WC -->|"Auto-Crawl Feed"| T["Torob Marketplace"]
     WC -->|"Low-Stock / New Order Webhooks"| N["n8n Workflow"]
@@ -26,6 +28,8 @@ flowchart LR
 
 ## Core Engineering Highlights
 
+- **1-Click WooCommerce OAuth Onboarding (`api.dokanyarman.ir`):** Zero-plugin store onboarding via official `/wc-auth/v1/authorize` flow backed by a FastAPI HTTPS callback service (`POST /wc-callback`), single-use expiring state tokens (`oauth_pending`), and instant Telegram confirmation.
+- **Production HTTPS, WAL Concurrency & 2FA Admin Operations:** Reverse-proxied behind Nginx + Let's Encrypt SSL (`dokanyarman.ir`, `api.dokanyarman.ir`, `panel.dokanyarman.ir`), SQLite WAL mode with `busy_timeout=5000`, Telegram 2FA OTP admin panel, and automated nightly online `.backup` snapshots.
 - **Multi-Photo Album & WebP Media Pipeline:** Debounces Telegram `media_group_id` albums, compresses images to WebP via Pillow, uploads galleries to WordPress Media REST API, and attaches featured + gallery images automatically.
 - **Torob Guard Compliance:** Validates regular/sale pricing, stock status, SKU formatting, and required fields prior to publishing so Torob crawlers index clean, accurate listings without wasted ad clicks.
 - **Dual-Provider LLM Routing:** Routes structured Persian text/SEO extraction to **Inferway (`Qwen4-35B`)** for high-throughput low-latency generation, while reserving **Gemini** for multimodal voice transcription, supplier price-list OCR, and automatic failover.
@@ -41,7 +45,7 @@ flowchart LR
 ```text
 dokanyar-woocommerce-ai-showcase/
 ├── README.md
-├── schema.sql                         # Multi-store SQLite schema (stores, pending_drafts, activity_log)
+├── schema.sql                         # Multi-store SQLite WAL schema (stores, pending_drafts, activity_log, oauth_pending)
 ├── Dockerfile.example                 # Python 3.12-slim bot container image
 ├── docker-compose.example.yml         # Local WordPress + WooCommerce + MariaDB + Bot stack
 ├── .env.example                       # Environment variable template (no secrets)

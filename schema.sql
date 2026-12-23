@@ -29,3 +29,10 @@ CREATE TABLE IF NOT EXISTS activity_log (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (store_id) REFERENCES stores(id)
 );
+
+CREATE TABLE IF NOT EXISTS oauth_pending (
+    state_token TEXT PRIMARY KEY,
+    owner_user_id INTEGER NOT NULL,
+    site_url TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
